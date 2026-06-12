@@ -1,0 +1,60 @@
+# GitHub Actions workflow — builds QuoteGenerator.exe AND a real Windows
+# installer (QuoteGenerator-Setup.exe) in the cloud. No Python or scripts
+# needed on any of your machines.
+#
+# SETUP (one time):
+#   1. Create a free account at github.com and a new PRIVATE repository
+#   2. Upload these files to it:
+#        app.py, data_loader.py, proposal_generator.py, installer.iss,
+#        "Proposal  PERSONAL AUTO 23mar2026.pptx",
+#        and this file at the path:  .github/workflows/build-windows.yml
+#   3. Open the repo's "Actions" tab -> "Build Windows app" -> "Run workflow"
+#   4. When it finishes (~5 min), download the artifacts:
+#        - QuoteGenerator-Setup  -> the double-click installer for staff
+#        - QuoteGenerator-exe    -> the bare portable exe (alternative)
+
+name: Build Windows app
+
+on:
+  workflow_dispatch:        # run it manually from the Actions tab
+  push:
+    branches: [main]        # ...and automatically on every update
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install pandas openpyxl python-pptx pyinstaller
+
+      - name: Build the exe (template embedded inside)
+        run: >
+          pyinstaller --noconfirm --clean --onefile --windowed
+          --name QuoteGenerator
+          --add-data "Proposal  PERSONAL AUTO 23mar2026.pptx;."
+          app.py
+
+      - name: Build the installer (Inno Setup)
+        run: |
+          choco install innosetup --no-progress -y
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuoteGenerator-Setup
+          path: installer-output/QuoteGenerator-Setup.exe
+
+      - name: Upload portable exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuoteGenerator-exe
+          path: dist/QuoteGenerator.exe
