@@ -39,7 +39,7 @@ jobs:
         run: >
           pyinstaller --noconfirm --clean --onefile --windowed
           --name QuoteGenerator
-          --add-data "Proposal  PERSONAL AUTO 23mar2026.pptx;."
+          --add-data "template.pptx;."
           app.py
 
       - name: Build the installer (Inno Setup)
